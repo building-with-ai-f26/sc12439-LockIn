@@ -406,7 +406,11 @@
         (done ? "✓ " + g.label + " LOGGED TODAY" : g.action) + "</button>";
     }).join("");
     $("logGoal").innerHTML = s.goals.map(function (g) { return '<option value="' + g.id + '">' + g.label + "</option>"; }).join("");
+    $("logDate").min = challenge.starts_on;
     $("logDate").max = todayISO();
+    // Three weeks in, one tester had joined, locked goals and never logged a day. Say what to do.
+    var mineCount = checkins.filter(function (c) { return c.player_id === me.id; }).length;
+    $("firstHint").hidden = !(canLog && mineCount === 0);
     $("trackLine").innerHTML = "Tracking: " + trackingLabel(me.tracking) + (me.tracking === "whoop" ? " (workouts sync nightly)" : "") + ' · <a href="#" id="trackLink">change</a>';
     $("trackLink").addEventListener("click", function (e) { e.preventDefault(); openTracking(function () { show("play"); }); });
 
@@ -540,6 +544,8 @@
   });
   $("logPastBtn").addEventListener("click", function () {
     var d = $("logDate").value; if (!d) { msg("logMsg", "Pick a date first.", "err"); return; }
+    var why = GameRules.checkinDayError(d, challenge.starts_on, todayISO());
+    if (why) { msg("logMsg", why, "err"); return; }
     logCheckin($("logGoal").value, new Date(d + "T12:00:00").toISOString());   // noon local, so it lands on that calendar day
   });
   $("undoBtn").addEventListener("click", undoLast);

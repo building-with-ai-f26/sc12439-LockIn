@@ -143,18 +143,19 @@
     </div>
     <div class="grid">
       <div class="panel">
+        <h2>▶ JOIN WITH A CODE</h2>
+        <p class="muted" style="font-size:13px">Whoever starts the group gets a code to share. Paste it here, or open the invite link they sent and this fills in by itself.</p>
+        <label class="f"><span class="pixel">INVITE CODE</span><input type="text" id="joinCode" maxlength="8" placeholder="e.g. 7KQ2ZD" style="text-transform:uppercase"></label>
+        <button class="btn alt" id="joinBtn" type="button">JOIN</button>
+        <div class="msg" id="joinMsg"></div>
+        <p class="muted" style="font-size:13px;margin:10px 0 0">No code yet? Your character is saved. Come back to this page when a friend sends the link, or start your own group.</p>
+      </div>
+      <div class="panel">
         <h2>▶ START A GROUP</h2>
         <label class="f"><span class="pixel">GROUP NAME</span><input type="text" id="cName" maxlength="40" placeholder="Winter Lock-In"></label>
         <label class="f"><span class="pixel">STARTS ON</span><input type="date" id="cStart"></label>
         <button class="btn" id="createBtn" type="button">CREATE</button>
         <div class="msg" id="createMsg"></div>
-      </div>
-      <div class="panel">
-        <h2>▶ JOIN WITH A CODE</h2>
-        <p class="muted" style="font-size:13px">Whoever starts the group gets a code to share. Paste it here.</p>
-        <label class="f"><span class="pixel">INVITE CODE</span><input type="text" id="joinCode" maxlength="8" placeholder="e.g. 7KQ2ZD" style="text-transform:uppercase"></label>
-        <button class="btn alt" id="joinBtn" type="button">JOIN</button>
-        <div class="msg" id="joinMsg"></div>
       </div>
     </div>
   </section>
@@ -277,6 +278,7 @@
         <div class="panel">
           <h2>▶ CHECK IN</h2>
           <div class="logbtns" id="logButtons"></div>
+          <p class="muted" style="font-size:13px;margin:10px 0 0" id="firstHint" hidden>No check-ins yet. Tap a green button on the day you do the thing. Forgot a day? Pick it below and log it.</p>
           <div class="row" style="margin-top:14px">
             <select id="logGoal" style="width:auto"></select>
             <input type="date" id="logDate" style="width:auto">

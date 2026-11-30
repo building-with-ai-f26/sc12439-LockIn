@@ -232,3 +232,20 @@ test("a player with no goals never scores a hit", () => {
   assert.equal(s.weeks[0].hit, false);
   assert.equal(s.lp, 20);
 });
+
+test("manual check-in dates: real, not future, not before start, not after day 90", () => {
+  const today = "2026-11-30";
+  assert.equal(G.checkinDayError("2026-11-25", START, today), null);
+  assert.equal(G.checkinDayError(START, START, today), null);
+  assert.equal(G.checkinDayError(today, START, today), null);
+  assert.match(G.checkinDayError("0006-03-31", START, today), /starts on 2026-11-09/);   // seen in testing
+  assert.match(G.checkinDayError("3333-03-31", START, today), /hasn't happened yet/);    // seen in testing
+  assert.match(G.checkinDayError("2026-11-08", START, today), /starts on/);
+  assert.match(G.checkinDayError("2026-12-01", START, today), /hasn't happened/);
+  assert.match(G.checkinDayError("", START, today), /real date/);
+  assert.match(G.checkinDayError("nope", START, today), /real date/);
+  assert.match(G.checkinDayError("2026-13-45", START, today), /real date|hasn't|starts/);
+  // after the 90 days: start 2026-11-09, day 90 is 2027-02-06
+  assert.equal(G.checkinDayError("2027-02-06", START, "2027-03-01"), null);
+  assert.match(G.checkinDayError("2027-02-07", START, "2027-03-01"), /ended on 2027-02-06/);
+});

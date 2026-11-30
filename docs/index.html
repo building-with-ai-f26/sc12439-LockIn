@@ -69,7 +69,7 @@
 <div class="wrap">
 
   <header>
-    <div class="pixel" style="font-size:10px;color:var(--muted);margin-bottom:12px;">PRODUCT PAGE · PRD v3</div>
+    <div class="pixel" style="font-size:10px;color:var(--muted);margin-bottom:12px;">PRODUCT PAGE · PRD v4</div>
     <h1>LOCK-IN PARTY</h1>
     <p class="tag">An 8-bit party game where friends lock in 90-day goals (workouts, 10,000 steps, reading, no drinking), check in every day, and evolve their characters by keeping their streaks and Lock-in Power alive.</p>
     <div class="chips">
@@ -154,7 +154,22 @@
   <div class="panel">
     <p><strong>Hosting.</strong> GitHub Pages serves <code>docs/</code> straight from <code>main</code>: no build, no server, a push is a deploy and <code>git revert</code> is a rollback. The nightly Whoop sync is a GitHub Actions cron with the secrets in repo settings. Beginner lane.</p>
     <p><strong>Database.</strong> One Supabase Postgres project on the free tier. Every phone signs in anonymously and talks to the database from the browser with the public anon key. Row Level Security is on for every table: you can read your group's board, write only your own check-ins and goals, and only a group's creator can rename, re-date or delete it. Whoop tokens sit in a table with no browser policies at all. Schema changes are numbered migrations in <code>supabase/</code>, pasted into the SQL editor by me. Manual JSON backup before each one.</p>
-    <p><strong>Security.</strong> Audited on 23 Nov against the live site: a second anonymous account tried ten writes against my rows and every one was refused; the public key alone cannot read, insert or delete anything; no secret appears in the repo, its history or the published files. One finding: any signed-in account can list every group's invite code, because v1 lets everyone read every table. Fix written as migration 006 (reads scoped to your own groups, joining through a lookup function); it ships with the join-screen change in Build 4. PostHog stays on; session replay stays off on purpose because the board shows friends' drinking and workout habits. Full write-up in <a href="https://github.com/building-with-ai-f26/sc12439-LockIn/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+    <p><strong>Security.</strong> Audited on 23 Nov against the live site: a second anonymous account tried ten writes against my rows and every one was refused; the public key alone cannot read, insert or delete anything; no secret appears in the repo, its history or the published files. One finding: any signed-in account can list every group's invite code, because v1 lets everyone read every table. Fix written as migration 006 (reads scoped to your own groups, joining through a lookup function); it ships with the join-screen change in Build 4. PostHog stays on. Session replay was off until 30 Nov; it is now on with every input masked, for the usability testing below, and the privacy page says so. Full write-up in <a href="https://github.com/building-with-ai-f26/sc12439-LockIn/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+  </div>
+
+  <h2>▶ TESTED (BUILD 4): WHAT PEOPLE ACTUALLY DID</h2>
+  <div class="panel">
+    <p><strong>Track B, user experience.</strong> The biggest risk is not the game math, it is whether a friend who gets an invite link on their phone can get to a first check-in without me standing next to them. Six people have used the live app since 10 Nov, four of them outside class (my home friend group plus one stranger who found the page). Nobody was coached: they got a link and a one-line "lock in with us". Session replay was off at the time, so the evidence below comes from the database and PostHog events, not replays; replay is on from today.</p>
+    <table>
+      <tr><td>Who</td><td>What they tried</td><td>Where it went wrong</td><td>Fix shipped 30 Nov</td></tr>
+      <tr><td>Pranav</td><td>Opened the game at 00:50 on 10 Nov, built a character</td><td>Never joined a group. The group he was meant to join was created the same minute, so he hit step 2 with no code, saw "start a group" first, and left. Three weeks later he still has no player row.</td><td>Step 2 now leads with JOIN, explains that the invite link fills the code in by itself, and says plainly: no code yet? your character is saved, come back when a friend sends the link.</td></tr>
+      <tr><td>Juhi</td><td>Joined Sternies Lock In, locked two goals</td><td>Zero check-ins in three weeks. Nothing on the play screen told a first-timer what to do next or that the green buttons are the whole game.</td><td>A first-check-in hint under the buttons until the first log: "Tap a green button on the day you do the thing. Forgot a day? Pick it below." Replay will show whether that is enough or whether a reminder is the real fix.</td></tr>
+      <tr><td>"rose" (stranger)</td><td>Made her own group with a keyboard-mash name and four check-ins</td><td>Two check-ins are dated in the years 0006 and 3333. The date picker took anything and the scoring silently ignored the rows, so she saw nothing happen.</td><td>Backdated check-ins are validated: a real date, not in the future, not before the group started, not after day 90, with the reason shown. The picker is bounded to the group's start and today. Covered by a unit test that uses her two dates.</td></tr>
+      <tr><td>Neelan</td><td>Connected Whoop; logged basketball twice before the group's start</td><td>Those check-ins do not count and the page only says so in small text under the week bar.</td><td>No change this week. The start-date rule is right; the message needs to move next to the buttons.</td></tr>
+      <tr><td>Me and Neelan</td><td>Whoop step days</td><td>Both connections still say "reconnect Whoop to grant read:cycles" after 20 nights. Reconnecting is a chore nobody did.</td><td>Not fixed. Needs the scope added on the Whoop app and two re-logins.</td></tr>
+    </table>
+    <p style="margin-top:12px;"><strong>Before and after.</strong> Before: step 2 showed START A GROUP on the left and JOIN on the right, the check-in panel was four unlabeled buttons and a date picker with no bounds, and a date in the year 3333 was accepted without a word. After: JOIN comes first with the no-code line under it, a one-line hint sits under the buttons until your first check-in, and the picker is clamped to the group's window with a reason shown for anything outside it. Evidence lives in the database: 1 character with no player, 1 player with 0 check-ins, 2 check-ins outside any possible date.</p>
+    <p><strong>What testing changed about the product.</strong> The onboarding order assumed the person holding the phone is the organiser. In practice one person creates a group and everyone else joins, so joining is the default path now. And "the scoring ignores bad rows" is not the same as "the user knows the row was bad": every silently ignored input is now an explained refusal.</p>
   </div>
 
   <h2>▶ PROTOTYPE</h2>
@@ -254,6 +269,35 @@
       </td></tr>
       <tr><td>Spend</td><td>$0 of new spend: GitHub Pages and Actions, Supabase free tier, PostHog free tier, Whoop developer app. Coding agent on an existing plan.</td></tr>
       <tr><td>Hours</td><td>About 3 hours: the Whoop step sync and cron fix on November 10, and the security audit and write-up on November 23.</td></tr>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="pixel" style="font-size:10px;color:var(--muted);margin-bottom:12px;">BUILD 4 · TEST &amp; IMPROVE · DUE NOV 30</div>
+    <table>
+      <tr><td>What shipped</td><td>
+        <ul>
+          <li>Track B evidence section above: six real users, three friction points found in the data, three fixes live.</li>
+          <li>Join-first step 2 with a "no code yet" line; first-check-in hint; validated and bounded backdated check-ins (<code>GameRules.checkinDayError</code>, 61 tests pass).</li>
+          <li>PostHog session replay on, all inputs masked, privacy page updated.</li>
+        </ul>
+      </td></tr>
+      <tr><td>What I learned</td><td>
+        <ul>
+          <li>The database is a usability log if you read it that way. A profile with no player, a player with no check-ins and a check-in in the year 3333 each name a screen that failed someone, without a single interview.</li>
+          <li>Silent tolerance is a bug. Ignoring a bad date kept the leaderboard clean and left the person who typed it with no idea why nothing moved.</li>
+          <li>Decide the privacy stance before the testing week, not during it. Replay stayed off for three weeks out of caution and it cost me the replays this assignment wanted.</li>
+        </ul>
+      </td></tr>
+      <tr><td>What broke</td><td>
+        <ul>
+          <li>No session replays exist for the testers above, because replay was off until today. The write-up uses database and event evidence instead.</li>
+          <li>Whoop step sync has been reporting "reconnect" for 20 nights; the reconnection never happened. Automatic syncing is only automatic after the manual step.</li>
+          <li>All of this week's commits land on 30 Nov; the two-day rule was missed.</li>
+        </ul>
+      </td></tr>
+      <tr><td>Spend</td><td>$0 of new spend. Same free tiers as before.</td></tr>
+      <tr><td>Hours</td><td>About 2 hours on November 30: reading the data, three fixes with a test, replay, and this write-up.</td></tr>
     </table>
   </div>
 

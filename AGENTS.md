@@ -41,7 +41,7 @@ Stop and ask before any of these, even if an earlier approval covered something 
 - Anything touching keys, secrets or permissions: rotating the service role key, Whoop secret, PostHog key, GitHub secrets, RLS policies, repo settings.
 - Anything that costs money or could: paid API calls, upgrading a plan, adding a card, new paid services.
 - Force-pushing, rewriting history, or deleting branches.
-- Turning on PostHog session replay or any new data collection (privacy.html promises no screen recording).
+- Any new data collection beyond what privacy.html describes (session replay is on since 30 Nov 2026 with inputs masked; privacy.html says so).
 - Posting anything outward: Whoop app changes, emails, PRs on other repos.
 
 ## 6. Rules learned from real agent mistakes

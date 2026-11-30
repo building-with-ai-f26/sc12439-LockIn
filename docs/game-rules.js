@@ -211,6 +211,18 @@
     };
   }
 
+  // Why a manual check-in for `day` (YYYY-MM-DD) is not allowed, or null if it is.
+  // Found in testing: a stranger logged days in the years 0006 and 3333, which the
+  // date picker happily accepted and the scoring silently ignored.
+  function checkinDayError(day, startsOn, today, challengeDays) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day || "") || isNaN(dayToUTC(day))) return "Pick a real date.";
+    if (day > today) return "That day hasn't happened yet. You can log today or an earlier day.";
+    if (day < startsOn) return "The group starts on " + startsOn + ". Days before that don't count.";
+    var endsOn = addDays(startsOn, (challengeDays || RULES.challengeDays) - 1);
+    if (day > endsOn) return "The 90 days ended on " + endsOn + ".";
+    return null;
+  }
+
   // Leaderboard order: most LP, then higher stage, then longer streak, then more check-ins.
   function compare(a, b) {
     return (b.lp - a.lp) || (b.stage - a.stage) || (b.streak - a.streak) || (b.totalCheckins - a.totalCheckins);
@@ -222,6 +234,6 @@
     weekIndexFor: weekIndexFor, totalWeeks: totalWeeks,
     stageName: stageName, nextEvolveAt: nextEvolveAt,
     goalText: goalText, goalShort: goalShort,
-    summarize: summarize, compare: compare
+    summarize: summarize, compare: compare, checkinDayError: checkinDayError
   };
 });
