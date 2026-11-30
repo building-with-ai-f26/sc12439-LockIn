@@ -185,10 +185,18 @@
     var code = $("joinCode").value.trim().toUpperCase();
     if (!code) { msg("joinMsg", "Enter the invite code.", "err"); openHome(); return; }
     msg("joinMsg", "Looking up…");
-    var r = await sb.from("challenges").select("*").eq("invite_code", code).maybeSingle();
+    // Since migration 006 a group's row is only readable by its members, so a
+    // non-member looks the code up through find_challenge(), which returns just
+    // id, name and start date. Falls back to the old direct select if the
+    // function is not there yet (migration not applied).
+    var r = await sb.rpc("find_challenge", { code: code });
+    if (r.error && /find_challenge|PGRST202|42883/.test(r.error.message + " " + r.error.code)) {
+      r = await sb.from("challenges").select("*").eq("invite_code", code).limit(1);
+    }
     if (r.error) { fail("joinMsg", r.error); openHome(); return; }
-    if (!r.data) { openHome(); msg("joinMsg", "No group with code " + code + ".", "err"); return; }
-    challenge = r.data;
+    var found = (r.data || [])[0];
+    if (!found) { openHome(); msg("joinMsg", "No group with code " + code + ".", "err"); return; }
+    challenge = found;
     // Already in this one? Go straight to play.
     var existing = await sb.from("players").select("*").eq("user_id", uid).eq("challenge_id", challenge.id).maybeSingle();
     if (existing.data) {
@@ -271,6 +279,11 @@
       }).select().single();
       if (r.error) { fail("lockMsg", r.error); return; }
       player = r.data;
+    }
+    // Now a member: load the full group row (invite code, creator) that find_challenge leaves out.
+    if (!challenge.invite_code) {
+      var full = await sb.from("challenges").select("*").eq("id", challenge.id).single();
+      if (!full.error) challenge = full.data;
     }
     var have = await sb.from("goals").select("id").eq("player_id", player.id);
     if (!have.data || !have.data.length) {

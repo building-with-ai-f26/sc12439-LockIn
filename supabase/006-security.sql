@@ -1,8 +1,7 @@
 -- Migration 006 · security audit fixes (written 2026-11-23, see SECURITY.md)
 --
--- NOT YET APPLIED. The join screen in docs/game.js still looks a group up with
--- select ... eq("invite_code", code); apply this migration in the same change
--- that switches it to  sb.rpc("find_challenge", { code })  or joining breaks.
+-- Applied 2026-11-30. docs/game.js joins through sb.rpc("find_challenge", { code })
+-- (with a fallback to the old select, so page and migration can ship in either order).
 --
 -- 1. Invite codes stop being readable: a challenge row is visible only to its
 --    members and creator. Joining goes through find_challenge(code), which
@@ -51,5 +50,5 @@ create policy "checkins insert" on checkins for insert to authenticated
   with check (
     source = 'manual'
     and exists (select 1 from players p where p.id = player_id and p.user_id = auth.uid())
-    and (goal_id is null or exists (select 1 from goals g where g.id = goal_id and g.player_id = player_id))
+    and (goal_id is null or exists (select 1 from goals g where g.id = checkins.goal_id and g.player_id = checkins.player_id))
   );
