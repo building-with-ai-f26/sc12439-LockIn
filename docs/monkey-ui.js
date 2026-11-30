@@ -7,12 +7,14 @@
 (function () {
   "use strict";
   var STYLE = [
-    ".mk { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }",
-    "@media (max-width: 760px) { .mk { grid-template-columns: 1fr; } }",
+    ".mk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }",
+    ".mk > * { min-width: 0; }",
+    "@media (max-width: 760px) { .mk { grid-template-columns: minmax(0, 1fr); } }",
     ".mk .pv { display: flex; gap: 10px; justify-content: center; align-items: flex-end; background: #0c0b1d; border: 3px solid #000; box-shadow: 4px 4px 0 #000; padding: 12px; }",
-    ".mk .pv figure { margin: 0; text-align: center; }",
-    ".mk .pv canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; width: 96px; height: 96px; }",
-    ".mk .pv figure.big canvas { width: 150px; height: 150px; }",
+    ".mk .pv figure { margin: 0; text-align: center; flex: 96 1 0; min-width: 0; }",
+    ".mk .pv figure.big { flex-grow: 150; }",
+    ".mk .pv canvas { display: block; margin: 0 auto; image-rendering: pixelated; image-rendering: crisp-edges; width: 100%; max-width: 96px; height: auto; aspect-ratio: 1; }",
+    ".mk .pv figure.big canvas { max-width: 150px; }",
     ".mk .pv figcaption { font-family: 'Press Start 2P', monospace; font-size: 7px; color: var(--muted, #b7b0e0); margin-top: 6px; }",
     ".mk .pv figure.big figcaption { color: var(--gold, #ffd23f); font-size: 8px; }",
     ".mk .lbl { font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--muted, #b7b0e0); margin: 14px 0 8px; display: block; }",
