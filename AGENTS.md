@@ -13,7 +13,7 @@
 - **Monkey art:** generated PNGs in `docs/images/monkeys/` with fixed reference hues; see `docs/MONKEYS.md`. `docs/monkey.js` recolours at draw time. Never hand-edit the PNGs.
 - **Run deterministic tests:** `node --test "tests/*.test.cjs"`
 - **Live smoke test (hits the real Supabase project; deletes its own group, leaves two Smoke* profiles):** `node scripts/smoke-live.mjs docs/supabase-config.js`
-- **Database changes:** new SQL goes in a numbered file under `supabase/` and is pasted into the Supabase SQL editor by the human; verify with a curl against the REST API before relying on it. Current: `005-groups.sql`.
+- **Database changes:** new SQL goes in a numbered file under `supabase/` and is pasted into the Supabase SQL editor by the human; verify with a curl against the REST API before relying on it. Current: `006-security.sql` (applied 2026-11-30: reads scoped to your own groups, join through `find_challenge(code)`).
 - **Whoop:** `node scripts/whoop-connect.mjs` (one-time login per person), `node scripts/whoop-sync.mjs --force` (pull now). Needs `.env` from `.env.example`; nightly run is `.github/workflows/whoop-sync.yml`. See `docs/WHOOP.md`.
 - **Run model evals:** not applicable yet (no model calls in Build 1)
 
@@ -49,4 +49,5 @@ Stop and ask before any of these, even if an earlier approval covered something 
 - **Verify against the live file, not a copy.** Harness screenshots were taken from stale copies of `docs/game.html`, so a verified-looking change had not actually been tested. Regenerate the harness page from `docs/` every time.
 - **A migration is not applied until the API says so.** Twice SQL went into chat instead of the SQL editor and the live API returned 404. Curl the REST endpoint before building on a schema change.
 - **macOS BSD sed has no `\|` alternation.** It matches nothing and exits 0. Use separate `-e` expressions or a Python patch script that asserts the match count.
+- **Qualify column names inside policy subqueries.** In migration 006, `exists (select 1 from goals g where ... g.player_id = player_id)` compared the goal's column to itself, because an unqualified name resolves to the nearest table, so the check always passed. Write `checkins.player_id`, and add a smoke-test case that must be refused.
 - **Never write a secret into the repo folder unless it is git-ignored**, and check with `git check-ignore` before writing. Backups contain Whoop tokens and live in `backups/` for that reason.

@@ -47,6 +47,39 @@ Verify A untouched: A player name: Sheshu · A check-in still present: true
 
 Supabase returns 200 with zero rows for a delete or update that RLS filters out, so "0 row(s) affected" is the blocked case. The script is `scripts/security-test.mjs`; it only uses the public key and only tries writes RLS must refuse.
 
+## Re-test after migration 006 (2026-11-30)
+
+Migration `supabase/006-security.sql` was applied on 30 Nov and the same attack script was re-run. Account B now sees nothing of a group it is not in, and the invite-code leak (2i) returns 0 rows. Since B can no longer find its target through the API, the script picks A's ids with a read-only service-role lookup; every attack still uses only the public key and B's session.
+
+```
+Project: https://qsgehsrgxyrshpavjfip.supabase.co · key: public anon key only · 2026-11-30T17:21:25.628Z
+
+## Test 1: nobody signed in (plain public key)
+1a read players                                      200  0 row(s)
+1b insert a check-in                                 401  {"code":"42501","details":null,"hint":null,"message":"new row violates row-level security policy for table \"checkins\""}
+1c delete every check-in                             200  0 row(s)
+1d read Whoop tokens                                 200  0 row(s)
+
+## Test 2: account B (fresh anonymous sign-in) attacks account A (Sheshu)
+B = 241362b5…
+A = Sheshu 45d8f5ea…
+2a B reads A's check-ins (not in A's group)          200  0 row(s) visible
+2b B inserts a check-in for A                        403  {"code":"42501","details":null,"hint":null,"message":"new row violates row-level security policy for table \"checkins\""}
+2c B deletes A's check-in                            200  0 row(s)
+2d B renames A's player                              200  0 row(s)
+2e B deletes A's group                               200  0 row(s)
+2f B renames A's group                               200  0 row(s)
+2g B reads Whoop tokens                              200  0 row(s)
+2h B adds a goal to A's player                       403  {"code":"42501","details":null,"hint":null,"message":"new row violates row-level security policy for table \"goals\""}
+2i B lists every invite code                         200  0 row(s)
+2j B edits A's profile                               200  0 row(s)
+
+Verify A untouched:
+A player name: Sheshu · A check-in still present: true
+```
+
+The two-identity smoke test (`node scripts/smoke-live.mjs docs/supabase-config.js`) passes 35/35, including the new rules: B cannot list a group before joining, finds it only through `find_challenge(code)`, cannot read A's profile, cannot log on its own player against A's goal, and cannot insert a check-in claiming `source = 'whoop'`. Members still see each other's board, and the nightly Whoop sync (service role) still runs.
+
 ## What I found
 
 1. **Invite codes are readable by any signed-in account (2i).** Every table's read policy is `using (true)` for authenticated users, so a fresh anonymous account can list all groups' invite codes and join any group, and can read every group's board, not just its own. Writes are still locked to your own rows, so the damage is reading and joining, not editing.
@@ -56,14 +89,14 @@ Supabase returns 200 with zero rows for a delete or update that RLS filters out,
 
 ## What I fixed
 
-- Wrote **migration `supabase/006-security.sql`** for findings 1 to 3: challenge rows visible only to their members and creator, a `find_challenge(code)` function for joining, player/goal/check-in reads scoped to groups you are in, profiles readable only by their owner, check-ins must point at your own goal, and browser inserts are forced to `source = 'manual'`. **Not applied yet**: the join screen must switch from selecting by `invite_code` to calling `find_challenge` first, or joining breaks. Both land together in Build 4 (see remaining issues).
+- **Migration `supabase/006-security.sql`, applied 30 Nov**, fixes findings 1 to 3: challenge rows visible only to their members and creator, a `find_challenge(code)` function for joining that returns only id, name and start date, player/goal/check-in reads scoped to groups you are in, profiles readable only by their owner, check-ins must point at your own goal, and browser inserts are forced to `source = 'manual'`. The join screen calls `find_challenge` (with a fallback to the old lookup, so page and migration could ship in either order). While re-reading it before applying, I found the own-goal check compared the goal's owner to itself, because an unqualified `player_id` inside the subquery resolved to the goals table, so it would always have passed. Fixed by qualifying it as `checkins.player_id`; the smoke test now proves it.
 - Added the **manual backup** script and a git-ignored `backups/` folder, and the attack script `scripts/security-test.mjs` so the audit can be re-run after every migration.
 - `AGENTS.md` gained a Shipping section, an "Ask me first" list (data deletion, keys, money, production database) and rules from real agent mistakes.
 - Confirmed the service role key and Whoop client secret live only in the git-ignored `.env` and GitHub Actions secrets, never in `docs/` or history.
 
 ## Remaining issues
 
-- **Finding 1 is open until migration 006 and the join-screen change ship together.** Until then an invite code is only as secret as "anyone who signs in anonymously and queries the API". Acceptable for two friend groups this week, not for a public launch.
+- **An invite code is still the only key to a group.** Six characters from a 32-letter alphabet, and `find_challenge` has no rate limit, so it could in principle be guessed by brute force. Fine for friend groups; a real launch needs longer codes or a per-identity limit.
 - **No per-visitor rate limit** on writes. Supabase's default API rate limiting is the only cap; a hostile client could spam its own check-ins. Low value target (it only inflates its own score), but a `checkins` per-day cap in a trigger is the planned fix.
 - **Identity is per device.** Clearing site data or switching phones means a new anonymous account and a new player. No account recovery exists.
 - **Backups are manual.** Re-run `node scripts/backup.mjs backups/lockin-<date>.json` before any migration; the free plan has no automatic backups.

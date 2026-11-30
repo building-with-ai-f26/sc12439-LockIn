@@ -33,7 +33,7 @@ check("B cannot upsert A's profile", r.status === 401 || r.status === 403 || r.s
 r = await b("profiles", { method: "POST", prefer: "return=representation,resolution=merge-duplicates", body: JSON.stringify({ user_id: B.uid, name: "SmokeB", avatar_data_url: png, avatar_options: { ...look, hair: "afro" } }) });
 check("B upserts own profile", r.status === 201, "status " + r.status);
 r = await b("profiles?select=user_id,name&order=created_at.desc&limit=5");
-check("B can read all profiles (leaderboard needs names)", r.status === 200 && r.body.some(p => p.user_id === A.uid), "status " + r.status);
+check("B cannot read A's profile (migration 006; leaderboard reads players)", r.status === 200 && !r.body.some(p => p.user_id === A.uid) && r.body.some(p => p.user_id === B.uid), "status " + r.status);
 
 r = await a("challenges", { method: "POST", body: JSON.stringify({ name: "Smoke test " + CODE, starts_on: "2026-11-02", invite_code: CODE, created_by: A.uid }) });
 check("A creates group " + CODE, r.status === 201, "status " + r.status + " " + (r.body?.message || ""));
@@ -45,7 +45,9 @@ r = await a("goals", { method: "POST", body: JSON.stringify([{ player_id: pA.id,
 check("A adds a workouts goal", r.status === 201 && r.body[0]?.type === "fitness", "status " + r.status + " " + (r.body?.message || ""));
 const gA = r.body[0];
 r = await b("challenges?invite_code=eq." + CODE + "&select=*");
-check("B finds the group by invite code", r.status === 200 && r.body[0]?.id === ch.id, "status " + r.status);
+check("B cannot list the group before joining (migration 006)", r.status === 200 && Array.isArray(r.body) && r.body.length === 0, "status " + r.status + " rows " + (Array.isArray(r.body) ? r.body.length : "?"));
+r = await b("rpc/find_challenge", { method: "POST", body: JSON.stringify({ code: CODE.toLowerCase() }) });
+check("B finds the group by invite code via find_challenge", r.status === 200 && r.body[0]?.id === ch.id && r.body[0]?.invite_code === undefined, "status " + r.status);
 r = await b("players", { method: "POST", body: JSON.stringify({ challenge_id: ch.id, user_id: B.uid, name: "SmokeB", avatar_data_url: png, avatar_options: { ...look, hair: "afro" }, goal_text: "Work out 2× per week · No drinking all week", tracking: "manual" }) });
 check("B locks in", r.status === 201, "status " + r.status + " " + (r.body?.message || ""));
 const pB = r.body[0];
@@ -60,6 +62,12 @@ r = await a("checkins", { method: "POST", body: JSON.stringify({ player_id: pA.i
 check("A logs own check-in (week 0 hit → +10 LP)", r.status === 201, "status " + r.status + " " + (r.body?.message || ""));
 r = await b("checkins", { method: "POST", body: JSON.stringify({ player_id: pA.id, goal_id: gA.id, happened_at: "2026-11-03T12:00:00Z", source: "manual" }) });
 check("B cannot log a check-in for A", r.status === 401 || r.status === 403, "status " + r.status);
+r = await b("checkins", { method: "POST", body: JSON.stringify({ player_id: pB.id, goal_id: gA.id, happened_at: "2026-11-03T12:00:00Z", source: "manual" }) });
+check("B cannot log on own player against A's goal (migration 006)", r.status === 401 || r.status === 403, "status " + r.status);
+r = await b("checkins", { method: "POST", body: JSON.stringify({ player_id: pB.id, goal_id: gB[0].id, happened_at: "2026-11-03T12:00:00Z", source: "whoop", external_id: "fake" }) });
+check("B cannot fake a Whoop check-in (migration 006)", r.status === 401 || r.status === 403, "status " + r.status);
+r = await b("checkins", { method: "POST", body: JSON.stringify({ player_id: pB.id, goal_id: gB[0].id, happened_at: "2026-11-03T12:00:00Z", source: "manual" }) });
+check("B logs own manual check-in", r.status === 201, "status " + r.status + " " + (r.body?.message || ""));
 r = await b("players?user_id=eq." + B.uid, { method: "PATCH", body: JSON.stringify({ goal_text: "changed" }) });
 check("B cannot change the locked goal summary", r.status === 400 && /locked/i.test(r.body?.message || ""), "status " + r.status + " " + (r.body?.message || ""));
 r = await b("goals?id=eq." + gB[0].id, { method: "PATCH", body: JSON.stringify({ per_week: 1 }) });

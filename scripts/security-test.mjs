@@ -23,10 +23,17 @@ log("1c delete every check-in",     await rest("checkins?id=neq.00000000-0000-00
 log("1d read Whoop tokens",         await rest("whoop_connections?select=user_id"));
 console.log("\n## Test 2: account B (fresh anonymous sign-in) attacks account A (Sheshu)");
 const B = await anonUser(); const bt = B.access_token; console.log("B =", B.user.id.slice(0,8)+"…");
-const players = await (await fetch(URL_+"/rest/v1/players?select=id,name,user_id,challenge_id&name=ilike.sheshu*&limit=1",{headers:H(bt)})).json();
-const A = players[0]; console.log("A =", A.name, A.id.slice(0,8)+"…");
-const aCheck = await (await fetch(URL_+"/rest/v1/checkins?select=id,goal_id&player_id=eq."+A.id+"&limit=1",{headers:H(bt)})).json();
-log("2a B reads A's check-ins (shared board, by design)", {status:200, body:aCheck.length+" row(s) visible"});
+// Since migration 006 B cannot even see A's rows, so A's ids come from a
+// read-only lookup with the service role key in .env. Every attack below
+// still uses only the public key and B's own session.
+const envFile = fs.existsSync(".env") ? fs.readFileSync(".env","utf8") : "";
+const SR = (envFile.match(/^SUPABASE_SERVICE_ROLE_KEY=(.+)$/m) || [])[1];
+if (!SR) { console.error("Needs SUPABASE_SERVICE_ROLE_KEY in .env to pick a target (read-only)."); process.exit(2); }
+const adm = async (q) => (await fetch(URL_+"/rest/v1/"+q,{headers:{apikey:SR.trim(),Authorization:"Bearer "+SR.trim()}})).json();
+const A = (await adm("players?select=id,name,user_id,challenge_id&name=ilike.sheshu*&limit=1"))[0]; console.log("A =", A.name, A.id.slice(0,8)+"…");
+const aCheck = await adm("checkins?select=id,goal_id&player_id=eq."+A.id+"&limit=1");
+const seen = await (await fetch(URL_+"/rest/v1/checkins?select=id&player_id=eq."+A.id,{headers:H(bt)})).json();
+log("2a B reads A's check-ins (not in A's group)", {status:200, body:seen.length+" row(s) visible"});
 log("2b B inserts a check-in for A",  await rest("checkins",{method:"POST",body:{player_id:A.id,goal_id:aCheck[0].goal_id,note:"forged"}},bt));
 log("2c B deletes A's check-in",      await rest("checkins?id=eq."+aCheck[0].id,{method:"DELETE"},bt));
 log("2d B renames A's player",        await rest("players?id=eq."+A.id,{method:"PATCH",body:{name:"pwned"}},bt));
@@ -37,6 +44,6 @@ log("2h B adds a goal to A's player", await rest("goals",{method:"POST",body:{pl
 log("2i B lists every invite code",   await rest("challenges?select=invite_code",{},bt));
 log("2j B edits A's profile",         await rest("profiles?user_id=eq."+A.user_id,{method:"PATCH",body:{name:"pwned"}},bt));
 console.log("\nVerify A untouched:");
-const after = await (await fetch(URL_+"/rest/v1/players?select=name&id=eq."+A.id,{headers:H(bt)})).json();
-const stillThere = await (await fetch(URL_+"/rest/v1/checkins?select=id&id=eq."+aCheck[0].id,{headers:H(bt)})).json();
+const after = await adm("players?select=name&id=eq."+A.id);
+const stillThere = await adm("checkins?select=id&id=eq."+aCheck[0].id);
 console.log("A player name:", after[0] && after[0].name, "· A check-in still present:", stillThere.length === 1);
