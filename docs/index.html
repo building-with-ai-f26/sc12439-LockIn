@@ -282,6 +282,9 @@
           <li>Track B evidence section above: six real users, three friction points found in the data, three fixes live.</li>
           <li>Join-first step 2 with a "no code yet" line; first-check-in hint; validated and bounded backdated check-ins (<code>GameRules.checkinDayError</code>, 61 tests pass).</li>
           <li>PostHog session replay on, all inputs masked, privacy page updated.</li>
+          <li>Phone layout: the character preview overflowed its panel on 320–390px screens, cutting off the LEGEND stage and the colour swatches. It now scales to fit. My first headless screenshot showed the heading cut off instead; headless Chrome on a Mac will not go below about 500px wide, so the real check had to happen in phone-sized frames.</li>
+          <li>Migration 006 applied: you only see groups you are in, joining goes through a lookup that returns just the name and start date, and invite codes are no longer readable. Live smoke test 35/35.</li>
+          <li>Whoop step days are live: the <code>read:cycles</code> scope is on and my first sync logged a 10,835-step day.</li>
         </ul>
       </td></tr>
       <tr><td>What I learned</td><td>
@@ -294,12 +297,13 @@
       <tr><td>What broke</td><td>
         <ul>
           <li>No session replays exist for the testers above, because replay was off until today. The write-up uses database and event evidence instead.</li>
-          <li>Whoop step sync has been reporting "reconnect" for 20 nights; the reconnection never happened. Automatic syncing is only automatic after the manual step.</li>
+          <li>Whoop step sync reported "reconnect" for 20 nights because the scope was never enabled on the Whoop app; worse, that made CONNECT WHOOP fail with "invalid scope" for anyone new. Fixed on 30 Nov; Neelan still has to reconnect.</li>
+          <li>My own migration 006 had a policy check that compared a column to itself and would always have passed. Caught before applying, now covered by a smoke test.</li>
           <li>All of this week's commits land on 30 Nov; the two-day rule was missed.</li>
         </ul>
       </td></tr>
       <tr><td>Spend</td><td>$0 of new spend. Same free tiers as before.</td></tr>
-      <tr><td>Hours</td><td>About 2 hours on November 30: reading the data, three fixes with a test, replay, and this write-up.</td></tr>
+      <tr><td>Hours</td><td>About 3.5 hours on November 30: reading the data, three fixes with a test, replay, the phone layout fix, migration 006 and the Whoop scope, and this write-up.</td></tr>
     </table>
   </div>
 
