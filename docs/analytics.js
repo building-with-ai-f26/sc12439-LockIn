@@ -35,7 +35,7 @@
         capture_pageview: true,
         capture_pageleave: true,
         autocapture: true,
-        disable_session_recording: false,      // replays on since 30 Nov 2026 for usability testing; see privacy.html
+        disable_session_recording: true,       // replays were on 30 Nov to 6 Dec 2026; off again for privacy, see privacy.html
         session_recording: { maskAllInputs: true, maskTextSelector: "#pName, #joinCode, #cName, #gName" },
         loaded: function () { ready = true; flush(); }
       });

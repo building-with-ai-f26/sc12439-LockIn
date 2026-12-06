@@ -1,6 +1,6 @@
 # ADR-0002: SMS authentication provider and session model
 
-Status: Proposed, 2026-12-06. Decision owner: project owner.
+Status: Accepted, 2026-12-06. Decision owner: project owner.
 
 ## Context
 

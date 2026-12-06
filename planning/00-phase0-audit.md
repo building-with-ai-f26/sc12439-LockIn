@@ -101,12 +101,12 @@ Plan (see ADR-0003 for the decision):
 
 | ID | Decision | Recommendation | Where |
 | --- | --- | --- | --- |
-| D1 | Framework and hosting | Accept PRD: Next.js App Router, TypeScript, Vercel. | ADR-0001 |
-| D2 | SMS provider and sessions | Supabase Auth phone provider (Twilio Verify underneath) with server-side cookie sessions for the beta; revisit before phone-change ships. | ADR-0002 |
-| D3 | Legacy data | Fresh start with optional manual claim; no automatic migration. | ADR-0003 |
-| D4 | Database access model | New Supabase Postgres project per environment, Data API disabled, server-only driver with RLS as defense in depth. | ADR-0004 |
-| D5 | Repository | New private repo `equilibrium`. Keep `sc12439-LockIn` public and frozen for the course. Copy sprites and docs across. | This document |
-| D6 | Session replay | Turn off in v1 now. | Section 3 item 1 |
+| D1 (accepted) | Framework and hosting | Accept PRD: Next.js App Router, TypeScript, Vercel. | ADR-0001 |
+| D2 (accepted) | SMS provider and sessions | Supabase Auth phone provider (Twilio Verify underneath) with server-side cookie sessions for the beta; revisit before phone-change ships. | ADR-0002 |
+| D3 (accepted) | Legacy data | Fresh start with optional manual claim; no automatic migration. | ADR-0003 |
+| D4 (accepted) | Database access model | New Supabase Postgres project per environment, Data API disabled, server-only driver with RLS as defense in depth. | ADR-0004 |
+| D5 (accepted) | Repository | New private repo `equilibrium`. Keep `sc12439-LockIn` public and frozen for the course. Copy sprites and docs across. | This document |
+| D6 (accepted) | Session replay | Turn off in v1 now. | Section 3 item 1 |
 
 ## 7. Migration plan mapped to PRD 25
 

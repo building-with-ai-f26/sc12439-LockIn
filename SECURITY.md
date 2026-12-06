@@ -85,7 +85,7 @@ The two-identity smoke test (`node scripts/smoke-live.mjs docs/supabase-config.j
 1. **Invite codes are readable by any signed-in account (2i).** Every table's read policy is `using (true)` for authenticated users, so a fresh anonymous account can list all groups' invite codes and join any group, and can read every group's board, not just its own. Writes are still locked to your own rows, so the damage is reading and joining, not editing.
 2. **A check-in can point at another player's goal.** The insert policy checks the `player_id` is yours but not that `goal_id` belongs to the same player. A player could log check-ins against a groupmate's goal row to nudge their weekly count.
 3. **A browser can set `source = 'whoop'`.** Nothing stops a manual check-in from claiming it came from Whoop. Cosmetic today, but it would make the Whoop sync's dedupe (by `external_id`) spoofable.
-4. **Session replay is off.** PostHog runs on every page (pageviews, autocapture, named events) but `disable_session_recording: true` and the privacy page promises no screen recording. Kept off deliberately: the players are my friends and the board shows their drinking and workout habits.
+4. **Session replay is off.** PostHog runs on every page (pageviews, autocapture, named events) with `disable_session_recording: true`. Replay was briefly enabled from 30 Nov to 6 Dec 2026 for usability testing, disclosed on the privacy page, then turned off again. Kept off deliberately: the players are my friends and the board shows their drinking and workout habits.
 
 ## What I fixed
 

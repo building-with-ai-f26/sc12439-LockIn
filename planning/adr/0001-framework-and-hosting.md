@@ -1,6 +1,6 @@
 # ADR-0001: Framework and hosting
 
-Status: Proposed, 2026-12-06. Decision owner: project owner.
+Status: Accepted, 2026-12-06. Decision owner: project owner.
 
 ## Context
 

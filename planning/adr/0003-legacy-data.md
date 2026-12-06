@@ -1,6 +1,6 @@
 # ADR-0003: Legacy v1 data
 
-Status: Proposed, 2026-12-06. Decision owner: project owner.
+Status: Accepted, 2026-12-06. Decision owner: project owner.
 
 ## Context
 
