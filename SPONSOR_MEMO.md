@@ -33,8 +33,8 @@ Lock-In Party proved friends will start a shared goal game (5 people signed up o
 | **Coding Agent / Build Tokens** | `$0` extra (covered by my Claude subscription) | ≈259M tokens in Claude Code, 9 Nov–13 Dec (Claude Fable 5.1 + Opus 5.5). At API prices that would have cost **≈$184** ($52 output, $77 cache writes, $54 cache reads); the subscription saved all of it |
 | **Runtime Inference / API Calls** | `$0` | No model calls on our side: the user's own AI (Claude, ChatGPT, Muse) does the language work and calls our MCP tools. **$0 per user task** |
 | **Hosting & Infrastructure** | `$0` | Vercel Hobby, Supabase free, GitHub Pages, WHOOP API (free sandbox, 10 members), PostHog free |
-| **Builder Hours** | `[fill in] hrs` | |
-| **Total Sprint Cost** | **`$0` beyond my Claude subscription (≈$184 saved) + `[fill in] hrs`** | Marginal cost per extra friend: ~$0 until free-tier limits |
+| **Builder Hours** | `20 hrs` | |
+| **Total Sprint Cost** | **`$0` beyond my Claude subscription (≈$184 saved) + `20 hrs`** | Marginal cost per extra friend: ~$0 until free-tier limits |
 
 ---
 
